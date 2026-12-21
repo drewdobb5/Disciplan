@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Disciplan — Daily Self-Discipline</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Disciplan" />
+  <meta name="theme-color" content="#800000" />
+
+  <!-- Custom Inline SVG Monogram Touch Icon (Evangel Maroon) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%23800000'/><path d='M58 46 H92 C118 46 132 64 132 90 C132 116 118 134 92 134 H58 Z' fill='none' stroke='%23FFFFFF' stroke-width='12' stroke-linejoin='round'/><path d='M78 90 L90 102 L112 78' fill='none' stroke='%23FFFFFF' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif']
+          },
+          colors: {
+            euMaroon: '#800000',
+            euDeep: '#6E0A16',
+            euHover: '#9B1B30',
+            euTint: '#FDF2F2',
+            euBorder: '#F3D0D0',
+            bgLight: '#F8F9FA',
+            hairline: '#E5E7EB'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root { color-scheme: light; }
+    html, body {
+      background-color: #F8F9FA;
+      color: #111827;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .pt-safe { padding-top: max(1rem, env(safe-area-inset-top)); }
+    .pb-safe { padding-bottom: max(0.7rem, env(safe-area-inset-bottom)); }
+    .pb-nav-spacer { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
+
+    .tap-card {
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .tap-card:active { transform: scale(0.985); }
+
+    .frosted-nav {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid #E5E7EB;
+    }
+    .dp-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 12px rgba(17, 24, 39, 0.02);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes checkPop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .animate-check { animation: checkPop 0.18s ease-out; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeUp 0.22s ease-out; }
+  </style>
+</head>
+<body class="bg-[#F8F9FA] text-[#111827] min-h-screen antialiased selection:bg-[#800000]/15">
+
+  <!-- Main App Shell (Centered iPhone viewport on desktop) -->
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative bg-[#F8F9FA] sm:border-x sm:border-[#E5E7EB] sm:shadow-sm">
+
+    <!-- Toast Notification Stack -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Custom Modal (Confirm & Day Summary) -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4">
+      <div class="bg-white border border-[#E5E7EB] rounded-2xl w-full max-w-sm p-5 shadow-2xl animate-fade">
+        <div id="modal-badge" class="hidden mb-2"></div>
+        <h3 id="modal-title" class="text-lg font-bold text-[#111827] tracking-tight">Confirm</h3>
+        <div id="modal-body" class="text-sm text-[#4B5563] mt-2 leading-relaxed"></div>
+        <div id="modal-actions" class="flex items-center justify-end gap-2 mt-5">
+          <button id="modal-cancel" class="px-4 py-2.5 rounded-xl text-sm font-medium text-[#374151] bg-[#F3F4F6] border border-[#E5E7EB] hover:bg-gray-200 tap-card">Cancel</button>
+          <button id="modal-confirm" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#800000] hover:bg-[#9B1B30] tap-card">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Main Viewport -->
+    <main id="main-content" class="flex-1 px-4 pt-safe pb-nav-spacer overflow-y-auto no-scrollbar"></main>
+
+    <!-- Frosted White Bottom Tab Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md frosted-nav z-40 pb-safe">
+      <div class="grid grid-cols-4 h-16 px-2">
+        <button data-tab="today" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl tap-card text-[#800000]">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[10px] font-semibold tracking-wide">Today</span>
+        </button>
+
+        <button data-tab="plan" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl tap-card text-[#6B7280]">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Plan</span>
+        </button>
+
+        <button data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl tap-card text-[#6B7280]">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">History</span>
+        </button>
+
+        <button data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 rounded-xl tap-card text-[#6B7280]">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="text-[10px] font-medium tracking-wide">Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * DISCIPLAN — Light Editorial Evangel Maroon PWA
+     *************************************************************************/
+    const STORAGE_KEY = 'disciplan_app_v3';
+    const LEGACY_KEYS = ['disciplan_app_v2', 'standard_discipline_app_v1'];
+
+    // Curated library of 16 Bible passages on self-discipline (original paraphrases)
+    const VERSE_LIBRARY = [
+      { ref: '2 Timothy 1:7', theme: 'Self-Control', text: 'God did not give us a spirit of fear, but of power, love, and a disciplined, sound mind.' },
+      { ref: 'Proverbs 25:28', theme: 'Stewardship', text: 'A person who lacks self-control is as vulnerable as a city whose protective walls are broken down.' },
+      { ref: '1 Corinthians 9:25–27', theme: 'Training', text: 'Dedicated athletes train with strict discipline for a temporary prize; we train our bodies and habits for something eternal.' },
+      { ref: 'Hebrews 12:11', theme: 'Perseverance', text: 'Discipline rarely feels enjoyable in the moment, yet later it produces peace and a harvest of right living in those trained by it.' },
+      { ref: 'Galatians 5:22–23', theme: 'Character', text: 'God’s Spirit cultivates love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, and self-control in us.' },
+      { ref: 'Colossians 3:23', theme: 'Excellence', text: 'Approach every daily task with wholehearted effort, working as though you are serving the Lord rather than people.' },
+      { ref: 'Proverbs 4:23', theme: 'Guard the Heart', text: 'Protect your heart and mind with utmost care, because every direction your life takes flows from them.' },
+      { ref: 'Joshua 1:9', theme: 'Courage', text: 'Stay strong and courageous—do not give in to hesitation or discouragement, for the Lord goes with you everywhere.' },
+      { ref: 'Romans 12:2', theme: 'Renewal', text: 'Refuse to simply drift into the world’s patterns; let God transform you from the inside out by renewing your thinking.' },
+      { ref: 'James 1:12', theme: 'Endurance', text: 'Blessed is the one who stands steady under pressure; after passing the test, they receive the crown of life.' },
+      { ref: 'Proverbs 16:3', theme: 'Planning', text: 'Entrust your daily work and commitments to the Lord, and your plans will find firm footing.' },
+      { ref: 'Philippians 4:13', theme: 'Strength', text: 'Whatever demands today brings, I have the strength to face them through Christ who empowers me.' },
+      { ref: 'Lamentations 3:22–23', theme: 'Daily Reset', text: 'Because of the Lord’s unfailing love, his mercies never run dry—they arrive fresh every single morning.' },
+      { ref: '1 Timothy 4:7–8', theme: 'Devotion', text: 'Train yourself for godliness. Physical training carries real value, but spiritual discipline holds value for both today and eternity.' },
+      { ref: 'Ecclesiastes 9:10', theme: 'Focus', text: 'Whatever meaningful work is right in front of your hands today, give it your full energy and attention.' },
+      { ref: 'Proverbs 13:4', theme: 'Consistency', text: 'The lazy person longs for results without effort, while the diligent person’s desires are consistently fulfilled.' }
+    ];
+
+    const DEFAULT_PILLARS = [
+      { id: 1, name: 'Spend time with God', subtitle: 'Daily Bible reading & prayer (Anchor)', tier: 1, consequence: 'Double time first thing tomorrow before touching phone' },
+      { id: 2, name: 'Prioritized purity', subtitle: 'Guarded mind, eyes, and choices', tier: 1, consequence: 'Morning accountability check-in & phone out of bedroom' },
+      { id: 4, name: 'No late assignments', subtitle: 'All academic work submitted on time', tier: 1, consequence: 'No free entertainment until all due work is done' },
+      { id: 5, name: 'Eat healthy', subtitle: 'Fueled intentionally with clean meals', tier: 2, consequence: 'Meal prep tomorrow’s protein & zero junk snacks' },
+      { id: 6, name: 'Got baseball work in', subtitle: 'Lift, hitting, fielding, or recovery', tier: 2, consequence: 'Add 15 min mobility & extra swing/throw reps tomorrow' },
+      { id: 7, name: 'Less than 3 hours', subtitle: 'Total daily screen time limit', tier: 2, consequence: 'Delete Instagram for 24 hours' },
+      { id: 8, name: 'Took care of body', subtitle: 'Brush teeth, wash face, retainer', tier: 2, consequence: 'Complete full morning & night routine before bed' },
+      { id: 3, name: 'Make your bed', subtitle: 'Start the day with order', tier: 3, consequence: 'Reset desk and room floor tonight' },
+      { id: 9, name: 'Read 30 pages', subtitle: 'Non-faith book or growth reading', tier: 3, consequence: 'Read 10 extra pages tomorrow night' }
+    ];
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTomorrowISO() {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(iso) {
+      const [y, m, day] = iso.split('-').map(Number);
+      const d = new Date(y, m - 1, day);
+      return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    }
+
+    function getDayIndex(iso) {
+      const [y, m, day] = iso.split('-').map(Number);
+      return Math.floor(Date.UTC(y, m - 1, day) / 86400000);
+    }
+
+    function createEmptyState() {
+      return {
+        pillars: JSON.parse(JSON.stringify(DEFAULT_PILLARS)),
+        todayDate: getTodayISO(),
+        checkedPillars: {},
+        todaySchedule: [
+          { id: 's1', time: '07:00', title: 'Wake up, Bible & Prayer', done: false },
+          { id: 's2', time: '08:30', title: 'Class / Morning Study Block', done: false },
+          { id: 's3', time: '15:00', title: 'Baseball Training & Lift', done: false },
+          { id: 's4', time: '21:00', title: 'Plan Tomorrow & Read 30 Pages', done: false }
+        ],
+        todayTasks: [
+          { id: 't1', title: 'Review upcoming due dates', done: false },
+          { id: 't2', title: 'Prep water bottle & gear for tomorrow', done: false }
+        ],
+        tomorrowSchedule: [
+          { id: 'ts1', time: '07:00', title: 'Morning Devotion & Prayer', done: false },
+          { id: 'ts2', time: '15:00', title: 'Baseball Practice', done: false }
+        ],
+        tomorrowTasks: [
+          { id: 'tt1', title: 'Finish top priority assignment early', done: false }
+        ],
+        tomorrowLocked: false,
+        carryover: [], // [{ pillarId, name, consequence, completed }]
+        history: [],   // [{ date, score, total, verdict, tier1Hit, tier1Total, otherHit, otherTotal, missedIds }]
+        collapsedTiers: { 1: false, 2: false, 3: false },
+        verseOffset: 0
+      };
+    }
+
+    let state = loadState();
+    let activeTab = 'today';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return { ...createEmptyState(), ...JSON.parse(raw) };
+        for (const key of LEGACY_KEYS) {
+          const legacy = localStorage.getItem(key);
+          if (legacy) {
+            const parsed = JSON.parse(legacy);
+            const merged = { ...createEmptyState(), ...parsed };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+          }
+        }
+      } catch (e) {
+        console.warn('Disciplan storage fallback:', e);
+      }
+      return createEmptyState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage quota reached — export backup soon.', 'error');
+      }
+    }
+
+    function getCurrentVerse() {
+      const baseIdx = Math.abs(getDayIndex(state.todayDate || getTodayISO()));
+      const idx = (baseIdx + (state.verseOffset || 0)) % VERSE_LIBRARY.length;
+      return VERSE_LIBRARY[idx];
+    }
+
+    function calculateVerdict() {
+      const t1 = state.pillars.filter(p => Number(p.tier) === 1);
+      const t2 = state.pillars.filter(p => Number(p.tier) === 2);
+      const t3 = state.pillars.filter(p => Number(p.tier) === 3);
+      const others = [...t2, ...t3];
+
+      const t1Hit = t1.filter(p => !!state.checkedPillars[p.id]).length;
+      const t2Hit = t2.filter(p => !!state.checkedPillars[p.id]).length;
+      const t3Hit = t3.filter(p => !!state.checkedPillars[p.id]).length;
+      const otherHit = t2Hit + t3Hit;
+      const score = t1Hit + otherHit;
+      const total = state.pillars.length;
+
+      let label = 'READY';
+      let badgeClass = 'bg-gray-100 text-gray-600 border border-gray-200';
+      let verdictKey = 'PENDING';
+
+      if (score === total) {
+        label = '9/9 — EXCELLENT';
+        badgeClass = 'bg-[#800000] text-white border border-[#6E0A16]';
+        verdictKey = 'EXCELLENT';
+      } else if (score === 0) {
+        label = 'READY';
+        badgeClass = 'bg-gray-100 text-gray-700 border border-gray-200';
+        verdictKey = 'READY';
+      } else if (t1Hit < t1.length) {
+        label = 'TIER 1 OPEN';
+        badgeClass = 'bg-[#FDF2F2] text-[#800000] border border-[#F3D0D0]';
+        verdictKey = 'BELOW STANDARD';
+      } else if (otherHit >= others.length - 1) {
+        label = 'STANDARD MET';
+        badgeClass = 'bg-emerald-50 text-emerald-800 border border-emerald-200';
+        verdictKey = 'STANDARD MET';
+      } else {
+        label = 'BELOW STANDARD';
+        badgeClass = 'bg-amber-50 text-amber-800 border border-amber-200';
+        verdictKey = 'BELOW STANDARD';
+      }
+
+      return { score, total, t1Hit, t1Total: t1.length, t2Hit, t2Total: t2.length, t3Hit, t3Total: t3.length, otherHit, otherTotal: others.length, label, badgeClass, verdictKey };
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-[#6E0A16] text-white border-[#800000]'
+        : 'bg-[#111827] text-white border-gray-800';
+      el.className = `px-3.5 py-2.5 rounded-xl border shadow-lg text-xs font-medium text-center animate-fade ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    let modalCallback = null;
+    function openModal({ title, bodyHTML, badgeHTML = '', confirmText = 'Confirm', cancelText = 'Cancel', onConfirm = null, showCancel = true }) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      const badgeEl = document.getElementById('modal-badge');
+      if (badgeHTML) { badgeEl.innerHTML = badgeHTML; badgeEl.classList.remove('hidden'); }
+      else { badgeEl.classList.add('hidden'); }
+      const cancelBtn = document.getElementById('modal-cancel');
+      const confirmBtn = document.getElementById('modal-confirm');
+      cancelBtn.textContent = cancelText;
+      cancelBtn.classList.toggle('hidden', !showCancel);
+      confirmBtn.textContent = confirmText;
+      modalCallback = onConfirm;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      modalCallback = null;
+    }
+
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      const cb = modalCallback;
+      closeModal();
+      if (cb) cb();
+    });
+
+    function renderHeader(subtitle) {
+      return `
+        <header class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#800000] text-white flex items-center justify-center shadow-sm border border-[#6E0A16] shrink-0">
+              <span class="font-bold text-lg tracking-tight leading-none">D</span>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold tracking-tight text-[#111827] leading-tight">Disciplan</h1>
+              <p class="text-xs font-medium text-[#4B5563]">${escapeHTML(subtitle)}</p>
+            </div>
+          </div>
+          <button onclick="switchTab('settings')" aria-label="Settings" class="w-9 h-9 rounded-xl bg-white border border-[#E5E7EB] flex items-center justify-center text-[#4B5563] hover:text-[#800000] hover:border-[#F3D0D0] tap-card shadow-sm">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </header>
+      `;
+    }
+
+    function renderToday() {
+      const v = calculateVerdict();
+      const verse = getCurrentVerse();
+      const orderedPillars = [
+        ...state.pillars.filter(p => Number(p.tier) === 1),
+        ...state.pillars.filter(p => Number(p.tier) === 2),
+        ...state.pillars.filter(p => Number(p.tier) === 3)
+      ];
+
+      const segmentsHTML = orderedPillars.map(p => {
+        const done = !!state.checkedPillars[p.id];
+        const tier = Number(p.tier);
+        let color = 'bg-[#E5E7EB]';
+        if (done) {
+          color = tier === 1 ? 'bg-[#800000]' : tier === 2 ? 'bg-[#9B1B30]/80' : 'bg-amber-500';
+        }
+        return `<div class="h-2.5 flex-1 rounded-full transition-colors duration-200 ${color}" title="${escapeHTML(p.name)}"></div>`;
+      }).join('');
+
+      // Carryover Banner
+      const carryoverHTML = state.carryover && state.carryover.length > 0 ? `
+        <section class="rounded-2xl bg-[#FDF2F2] border border-[#F3D0D0] p-4 mb-4 animate-fade">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-[#800000]"></span>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#800000]">Yesterday's Miss — Bounce Back</h2>
+            </div>
+            <span class="text-[11px] font-mono font-semibold text-[#6E0A16]">${state.carryover.filter(c => c.completed).length}/${state.carryover.length}</span>
+          </div>
+          <div class="space-y-2">
+            ${state.carryover.map((item, idx) => `
+              <button onclick="toggleCarryover(${idx})" class="w-full text-left flex items-start gap-3 p-2.5 rounded-xl bg-white border ${item.completed ? 'border-emerald-200 bg-emerald-50/40' : 'border-[#F3D0D0]'} tap-card">
+                <div class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${item.completed ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-[#800000] bg-white'}">
+                  ${item.completed ? '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-bold ${item.completed ? 'line-through text-gray-400' : 'text-[#6E0A16]'}">${escapeHTML(item.name)}</p>
+                  ${item.consequence ? `<p class="text-[11px] mt-0.5 ${item.completed ? 'line-through text-gray-400' : 'text-[#4B5563]'}">Consequence: ${escapeHTML(item.consequence)}</p>` : ''}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      // Tiered Pillar Sections
+      const tierMeta = [
+        { tier: 1, title: 'Tier 1 — Non-Negotiables', sub: 'Automatic fail if missed', chip: 'bg-[#FDF2F2] text-[#800000] border-[#F3D0D0]' },
+        { tier: 2, title: 'Tier 2 — Core Standards', sub: 'High priority daily habits', chip: 'bg-gray-100 text-[#374151] border-[#E5E7EB]' },
+        { tier: 3, title: 'Tier 3 — Growth & Order', sub: 'Margin & discipline builders', chip: 'bg-amber-50 text-amber-800 border-amber-200' }
+      ];
+
+      const pillarsHTML = tierMeta.map(meta => {
+        const list = state.pillars.filter(p => Number(p.tier) === meta.tier);
+        const doneCount = list.filter(p => !!state.checkedPillars[p.id]).length;
+        const collapsed = !!state.collapsedTiers[meta.tier];
+
+        return `
+          <section class="dp-card rounded-2xl overflow-hidden mb-3">
+            <button onclick="toggleTierCollapse(${meta.tier})" class="w-full px-4 py-3 flex items-center justify-between bg-white hover:bg-gray-50/60 transition-colors">
+              <div class="text-left">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-[#111827]">${meta.title}</h3>
+                  <span class="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md border ${meta.chip}">${doneCount}/${list.length}</span>
+                </div>
+                <p class="text-[11px] text-[#6B7280] mt-0.5">${meta.sub}</p>
+              </div>
+              <svg class="w-4 h-4 text-gray-400 transition-transform ${collapsed ? '' : 'rotate-180'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            ${!collapsed ? `
+              <div class="divide-y divide-[#F3F4F6] border-t border-[#E5E7EB]">
+                ${list.map(p => {
+                  const done = !!state.checkedPillars[p.id];
+                  const isAnchor = p.id === 1;
+                  return `
+                    <button onclick="togglePillar(${p.id})" class="w-full px-4 py-3.5 flex items-center gap-3.5 text-left tap-card ${done ? 'bg-[#F9FAFB]' : 'bg-white'}">
+                      <div class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${done ? 'bg-[#800000] border-[#800000] text-white animate-check' : 'border-gray-300 bg-white'}">
+                        ${done ? '<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-sm font-semibold ${done ? 'line-through text-gray-400' : 'text-[#111827]'}">${escapeHTML(p.name)}</span>
+                          ${isAnchor ? '<span class="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#FDF2F2] text-[#800000] border border-[#F3D0D0]">Anchor</span>' : ''}
+                        </div>
+                        ${p.subtitle ? `<p class="text-[11px] truncate ${done ? 'text-gray-400' : 'text-[#6B7280]'} mt-0.5">${escapeHTML(p.subtitle)}</p>` : ''}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </section>
+        `;
+      }).join('');
+
+      // Today's Vertical Schedule & Tasks
+      const scheduleHTML = `
+        <section class="dp-card rounded-2xl p-4 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#111827]">Today's Schedule</h3>
+            <button onclick="switchTab('plan')" class="text-[11px] font-semibold text-[#800000] hover:underline">Edit Plan</button>
+          </div>
+          ${state.todaySchedule.length === 0 ? `<p class="text-xs text-[#6B7280] py-2">No time blocks scheduled yet.</p>` : `
+            <div class="relative pl-4 border-l-2 border-[#E5E7EB] space-y-3 ml-1.5">
+              ${state.todaySchedule.map(b => `
+                <button onclick="toggleScheduleItem('${b.id}')" class="relative w-full text-left flex items-start gap-3 tap-card group">
+                  <span class="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-white ${b.done ? 'bg-[#800000]' : 'bg-gray-300'}"></span>
+                  <div class="flex-1 min-w-0 flex items-baseline justify-between gap-2 pb-1">
+                    <span class="text-xs font-mono font-semibold ${b.done ? 'text-gray-400' : 'text-[#800000]'} shrink-0">${escapeHTML(b.time)}</span>
+                    <span class="text-sm flex-1 font-medium ${b.done ? 'line-through text-gray-400' : 'text-[#111827]'}">${escapeHTML(b.title)}</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `}
+          ${state.todayTasks.length > 0 ? `
+            <div class="mt-4 pt-3 border-t border-[#E5E7EB]">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] mb-2">Priority Tasks</h4>
+              <div class="space-y-1.5">
+                ${state.todayTasks.map(t => `
+                  <button onclick="toggleTaskItem('${t.id}')" class="w-full text-left flex items-center gap-2.5 py-1.5 px-2 rounded-lg hover:bg-gray-50 tap-card">
+                    <div class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${t.done ? 'bg-[#800000] border-[#800000] text-white' : 'border-gray-300 bg-white'}">
+                      ${t.done ? '<svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </div>
+                    <span class="text-sm ${t.done ? 'line-through text-gray-400' : 'text-[#111827]'}">${escapeHTML(t.title)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      `;
+
+      return `
+        <div class="animate-fade">
+          ${renderHeader(formatDisplayDate(state.todayDate))}
+
+          <!-- Daily Verse Card (Discipline) -->
+          <section class="dp-card rounded-2xl p-4 mb-4 border-l-4 border-l-[#800000] bg-gradient-to-br from-white to-[#FDF2F2]/40">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#800000]">Daily Verse</span>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-[#E5E7EB] text-[#4B5563]">${escapeHTML(verse.theme)}</span>
+              </div>
+              <button onclick="cycleVerse()" title="Next verse" class="p-1.5 rounded-lg text-[#6B7280] hover:text-[#800000] hover:bg-[#FDF2F2] tap-card">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+            <p class="font-serif italic text-[13px] leading-relaxed text-[#1F2937]">“${escapeHTML(verse.text)}”</p>
+            <p class="text-[11px] font-semibold text-[#800000] mt-1.5">${escapeHTML(verse.ref)} <span class="text-[#6B7280] font-normal">· Paraphrase</span></p>
+          </section>
+
+          ${carryoverHTML}
+
+          <!-- Daily Verdict Hero Card -->
+          <section class="dp-card rounded-2xl p-4 mb-4">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Daily Score</p>
+                <div class="flex items-baseline gap-1.5 mt-0.5">
+                  <span class="font-mono text-3xl font-extrabold text-[#111827] tracking-tight">${v.score}</span>
+                  <span class="font-mono text-lg font-semibold text-[#9CA3AF]">/ ${v.total}</span>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${v.badgeClass}">${v.label}</span>
+            </div>
+
+            <!-- 9-Part Segmented Progress Bar -->
+            <div class="flex items-center gap-1 mb-3">${segmentsHTML}</div>
+
+            <!-- T1 / T2 / T3 Breakdown Chips -->
+            <div class="grid grid-cols-3 gap-2">
+              <div class="rounded-xl bg-[#FDF2F2] border border-[#F3D0D0] px-2.5 py-1.5 text-center">
+                <p class="text-[9px] font-bold uppercase tracking-wider text-[#800000]">Tier 1</p>
+                <p class="font-mono text-xs font-bold text-[#6E0A16]">${v.t1Hit}/${v.t1Total}</p>
+              </div>
+              <div class="rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] px-2.5 py-1.5 text-center">
+                <p class="text-[9px] font-bold uppercase tracking-wider text-[#4B5563]">Tier 2</p>
+                <p class="font-mono text-xs font-bold text-[#111827]">${v.t2Hit}/${v.t2Total}</p>
+              </div>
+              <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-2.5 py-1.5 text-center">
+                <p class="text-[9px] font-bold uppercase tracking-wider text-amber-800">Tier 3</p>
+                <p class="font-mono text-xs font-bold text-amber-900">${v.t3Hit}/${v.t3Total}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tiered 9 Pillars -->
+          ${pillarsHTML}
+
+          <!-- Today's Schedule & Tasks -->
+          ${scheduleHTML}
+
+          <!-- Close Out Day CTA -->
+          <button onclick="promptCloseOutDay()" class="w-full py-3.5 rounded-2xl bg-[#800000] hover:bg-[#9B1B30] text-white font-bold text-sm shadow-sm tap-card flex items-center justify-center gap-2">
+            <span>Close Out Day</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderPlan() {
+      const tomorrowLabel = formatDisplayDate(getTomorrowISO());
+      return `
+        <div class="animate-fade">
+          ${renderHeader(`Plan Tomorrow · ${tomorrowLabel}`)}
+
+          <div class="dp-card rounded-2xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827]">Time Blocks</h2>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${state.tomorrowLocked ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-[#FDF2F2] text-[#800000] border border-[#F3D0D0]'}">
+                ${state.tomorrowLocked ? 'LOCKED' : 'DRAFT'}
+              </span>
+            </div>
+
+            <div class="flex gap-2 mb-3">
+              <input id="plan-time" type="time" value="08:00" class="w-28 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] px-2.5 py-2 text-xs font-mono text-[#111827] focus:outline-none focus:border-[#800000]" />
+              <input id="plan-title" type="text" placeholder="e.g., Study / Baseball lift" class="flex-1 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 text-sm text-[#111827] placeholder:text-gray-400 focus:outline-none focus:border-[#800000]" />
+              <button onclick="addTomorrowBlock()" class="px-3.5 py-2 rounded-xl bg-[#800000] text-white text-sm font-bold tap-card">+</button>
+            </div>
+
+            <div class="space-y-2">
+              ${state.tomorrowSchedule.length === 0 ? `<p class="text-xs text-[#6B7280] py-2">No blocks added yet.</p>` :
+                state.tomorrowSchedule.sort((a, b) => a.time.localeCompare(b.time)).map(b => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB]">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="font-mono text-xs font-bold text-[#800000] shrink-0">${escapeHTML(b.time)}</span>
+                      <span class="text-sm font-medium text-[#111827] truncate">${escapeHTML(b.title)}</span>
+                    </div>
+                    <button onclick="removeTomorrowBlock('${b.id}')" class="text-gray-400 hover:text-[#800000] p-1">✕</button>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+
+          <div class="dp-card rounded-2xl p-4 mb-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827] mb-3">Tomorrow's Tasks</h2>
+            <div class="flex gap-2 mb-3">
+              <input id="plan-task" type="text" placeholder="Add a specific to-do..." class="flex-1 rounded-xl border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-2 text-sm text-[#111827] placeholder:text-gray-400 focus:outline-none focus:border-[#800000]" />
+              <button onclick="addTomorrowTask()" class="px-3.5 py-2 rounded-xl bg-[#111827] text-white text-sm font-bold tap-card">+</button>
+            </div>
+            <div class="space-y-2">
+              ${state.tomorrowTasks.length === 0 ? `<p class="text-xs text-[#6B7280] py-2">No tasks added yet.</p>` :
+                state.tomorrowTasks.map(t => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB]">
+                    <span class="text-sm text-[#111827] truncate">${escapeHTML(t.title)}</span>
+                    <button onclick="removeTomorrowTask('${t.id}')" class="text-gray-400 hover:text-[#800000] p-1">✕</button>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+
+          <button onclick="lockTomorrowPlan()" class="w-full py-3.5 rounded-2xl bg-[#800000] hover:bg-[#9B1B30] text-white font-bold text-sm shadow-sm tap-card">
+            ${state.tomorrowLocked ? 'Tomorrow Plan Locked — Update & Relock' : 'Lock Tomorrow'}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      const logs = state.history || [];
+      let streak = 0;
+      for (const h of logs) {
+        if (h.verdict === 'EXCELLENT' || h.verdict === 'STANDARD MET') streak++;
+        else break;
+      }
+
+      const recent14 = logs.slice(0, 14);
+      const excellentCount = recent14.filter(h => h.verdict === 'EXCELLENT').length;
+      const excellentPct = recent14.length ? Math.round((excellentCount / recent14.length) * 100) : 0;
+
+      // Most missed pillar
+      const missCounts = {};
+      logs.forEach(h => (h.missedIds || []).forEach(id => { missCounts[id] = (missCounts[id] || 0) + 1; }));
+      let mostMissedName = 'None yet';
+      let maxMiss = 0;
+      Object.entries(missCounts).forEach(([id, count]) => {
+        if (count > maxMiss) {
+          maxMiss = count;
+          const p = state.pillars.find(x => x.id === Number(id));
+          mostMissedName = p ? p.name : `Pillar #${id}`;
+        }
+      });
+
+      // 14-day heatmap cells
+      const heatmapCells = Array.from({ length: 14 }, (_, i) => {
+        const idx = 13 - i;
+        const entry = logs[idx];
+        let bg = 'bg-[#E5E7EB]';
+        let title = 'No log';
+        if (entry) {
+          title = `${entry.date}: ${entry.score}/${entry.total} (${entry.verdict})`;
+          if (entry.verdict === 'EXCELLENT') bg = 'bg-[#800000]';
+          else if (entry.verdict === 'STANDARD MET') bg = 'bg-[#9B1B30]/60';
+          else bg = 'bg-[#F3D0D0]';
+        }
+        return `<div title="${escapeHTML(title)}" class="aspect-square rounded-md ${bg} border border-black/5"></div>`;
+      }).join('');
+
+      return `
+        <div class="animate-fade">
+          ${renderHeader('Performance & Streaks')}
+
+          <!-- 2x2 KPI Grid -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="dp-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Current Streak</p>
+              <p class="font-mono text-2xl font-extrabold text-[#800000] mt-1">${streak} <span class="text-xs font-sans font-semibold text-[#6B7280]">days</span></p>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">14-Day Excellent</p>
+              <p class="font-mono text-2xl font-extrabold text-[#111827] mt-1">${excellentPct}%</p>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Days Logged</p>
+              <p class="font-mono text-2xl font-extrabold text-[#111827] mt-1">${logs.length}</p>
+            </div>
+            <div class="dp-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">Most Missed</p>
+              <p class="text-xs font-bold text-[#111827] mt-2 truncate">${escapeHTML(mostMissedName)}</p>
+            </div>
+          </div>
+
+          <!-- 14-Day Heatmap Strip -->
+          <section class="dp-card rounded-2xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827]">14-Day Heatmap</h2>
+              <div class="flex items-center gap-1 text-[9px] text-[#6B7280]">
+                <span>Miss</span>
+                <span class="w-2.5 h-2.5 rounded-sm bg-[#F3D0D0]"></span>
+                <span class="w-2.5 h-2.5 rounded-sm bg-[#9B1B30]/60"></span>
+                <span class="w-2.5 h-2.5 rounded-sm bg-[#800000]"></span>
+                <span>9/9</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-14 gap-1" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+              ${heatmapCells}
+            </div>
+          </section>
+
+          <!-- Recent Logs -->
+          <section class="dp-card rounded-2xl p-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827] mb-3">Recent Daily Logs</h2>
+            ${logs.length === 0 ? `<p class="text-xs text-[#6B7280] py-3">Close out your first day on the Today tab to start tracking history.</p>` : `
+              <div class="divide-y divide-[#F3F4F6]">
+                ${logs.slice(0, 14).map(h => `
+                  <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold text-[#111827]">${escapeHTML(formatDisplayDate(h.date))}</p>
+                      <p class="text-[11px] text-[#6B7280]">T1: ${h.tier1Hit}/${h.tier1Total} · Other: ${h.otherHit}/${h.otherTotal}</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="font-mono text-xs font-bold text-[#111827]">${h.score}/${h.total}</span>
+                      <p class="text-[9px] font-bold uppercase tracking-wider ${h.verdict === 'EXCELLENT' ? 'text-[#800000]' : h.verdict === 'STANDARD MET' ? 'text-emerald-700' : 'text-amber-700'}">${escapeHTML(h.verdict)}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      return `
+        <div class="animate-fade">
+          ${renderHeader('Pillars, Rules & Tools')}
+
+          <!-- Test Tools & Data Controls -->
+          <div class="dp-card rounded-2xl p-4 mb-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827] mb-3">Accountability & Data</h2>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="simulateYesterdayMiss()" class="w-full py-2.5 px-3 rounded-xl bg-[#FDF2F2] border border-[#F3D0D0] text-[#800000] text-xs font-bold tap-card text-left flex items-center justify-between">
+                <span>Simulate Yesterday Miss (Test Tool)</span>
+                <span>→</span>
+              </button>
+              <button onclick="exportDataJSON()" class="w-full py-2.5 px-3 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] text-[#111827] text-xs font-semibold tap-card text-left flex items-center justify-between">
+                <span>Export Backup JSON</span>
+                <span>↓</span>
+              </button>
+              <button onclick="confirmResetApp()" class="w-full py-2.5 px-3 rounded-xl bg-white border border-gray-200 text-gray-600 text-xs font-semibold tap-card text-left flex items-center justify-between hover:text-[#800000]">
+                <span>Reset All Data</span>
+                <span>✕</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Pillars -->
+          <div class="dp-card rounded-2xl p-4">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#111827] mb-3">Customize 9 Pillars & Consequences</h2>
+            <div class="space-y-3">
+              ${state.pillars.map((p, idx) => `
+                <div class="p-3 rounded-xl bg-[#F8F9FA] border border-[#E5E7EB] space-y-2">
+                  <div class="flex items-center gap-2">
+                    <input type="text" value="${escapeHTML(p.name)}" onchange="updatePillar(${idx}, 'name', this.value)" class="flex-1 text-xs font-bold bg-white border border-[#E5E7EB] rounded-lg px-2.5 py-1.5 text-[#111827] focus:outline-none focus:border-[#800000]" />
+                    <select onchange="updatePillar(${idx}, 'tier', Number(this.value))" class="text-xs font-semibold bg-white border border-[#E5E7EB] rounded-lg px-2 py-1.5 text-[#800000] focus:outline-none">
+                      <option value="1" ${Number(p.tier) === 1 ? 'selected' : ''}>Tier 1</option>
+                      <option value="2" ${Number(p.tier) === 2 ? 'selected' : ''}>Tier 2</option>
+                      <option value="3" ${Number(p.tier) === 3 ? 'selected' : ''}>Tier 3</option>
+                    </select>
+                  </div>
+                  <input type="text" value="${escapeHTML(p.consequence || '')}" placeholder="Next-day consequence if missed..." onchange="updatePillar(${idx}, 'consequence', this.value)" class="w-full text-[11px] bg-white border border-[#E5E7EB] rounded-lg px-2.5 py-1.5 text-[#4B5563] focus:outline-none focus:border-[#800000]" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const main = document.getElementById('main-content');
+      if (activeTab === 'today') main.innerHTML = renderToday();
+      else if (activeTab === 'plan') main.innerHTML = renderPlan();
+      else if (activeTab === 'history') main.innerHTML = renderHistory();
+      else main.innerHTML = renderSettings();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === activeTab;
+        btn.classList.toggle('text-[#800000]', isActive);
+        btn.classList.toggle('text-[#6B7280]', !isActive);
+      });
+    }
+
+    // Event Handlers
+    window.switchTab = function(tab) {
+      activeTab = tab;
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    };
+
+    window.cycleVerse = function() {
+      state.verseOffset = (state.verseOffset || 0) + 1;
+      saveState();
+      render();
+    };
+
+    window.togglePillar = function(id) {
+      state.checkedPillars[id] = !state.checkedPillars[id];
+      saveState();
+      render();
+    };
+
+    window.toggleTierCollapse = function(tier) {
+      state.collapsedTiers[tier] = !state.collapsedTiers[tier];
+      saveState();
+      render();
+    };
+
+    window.toggleCarryover = function(idx) {
+      state.carryover[idx].completed = !state.carryover[idx].completed;
+      saveState();
+      render();
+    };
+
+    window.toggleScheduleItem = function(id) {
+      const item = state.todaySchedule.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveState(); render(); }
+    };
+
+    window.toggleTaskItem = function(id) {
+      const item = state.todayTasks.find(x => x.id === id);
+      if (item) { item.done = !item.done; saveState(); render(); }
+    };
+
+    window.addTomorrowBlock = function() {
+      const time = document.getElementById('plan-time').value || '09:00';
+      const titleInput = document.getElementById('plan-title');
+      const title = titleInput.value.trim();
+      if (!title) return showToast('Enter a block title', 'error');
+      state.tomorrowSchedule.push({ id: 'tb_' + Date.now(), time, title, done: false });
+      state.tomorrowLocked = false;
+      saveState();
+      render();
+      showToast('Time block added');
+    };
+
+    window.removeTomorrowBlock = function(id) {
+      state.tomorrowSchedule = state.tomorrowSchedule.filter(x => x.id !== id);
+      saveState();
+      render();
+    };
+
+    window.addTomorrowTask = function() {
+      const input = document.getElementById('plan-task');
+      const title = input.value.trim();
+      if (!title) return showToast('Enter a task', 'error');
+      state.tomorrowTasks.push({ id: 'tt_' + Date.now(), title, done: false });
+      state.tomorrowLocked = false;
+      saveState();
+      render();
+      showToast('Task added');
+    };
+
+    window.removeTomorrowTask = function(id) {
+      state.tomorrowTasks = state.tomorrowTasks.filter(x => x.id !== id);
+      saveState();
+      render();
+    };
+
+    window.lockTomorrowPlan = function() {
+      state.tomorrowLocked = true;
+      saveState();
+      render();
+      showToast('Tomorrow plan locked in');
+    };
+
+    window.promptCloseOutDay = function() {
+      const v = calculateVerdict();
+      const missed = state.pillars.filter(p => !state.checkedPillars[p.id]);
+      const finalVerdict = v.score === v.total ? 'EXCELLENT' : (v.t1Hit === v.t1Total && v.otherHit >= v.otherTotal - 1) ? 'STANDARD MET' : 'BELOW STANDARD';
+      openModal({
+        title: `Close Out Day (${v.score}/${v.total})`,
+        badgeHTML: `<span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${v.badgeClass}">${finalVerdict}</span>`,
+        bodyHTML: missed.length === 0
+          ? `<p>Perfect 9/9 day! Tomorrow starts clean with your locked plan.</p>`
+          : `<p class="mb-2">Closing out now logs this day and carries forward <strong>${missed.length} missed pillar(s)</strong> as tomorrow's Bounce Back banner:</p>
+             <ul class="list-disc pl-4 space-y-1 text-xs text-[#6E0A16]">${missed.map(m => `<li>${escapeHTML(m.name)}</li>`).join('')}</ul>`,
+        confirmText: 'Close Out & Advance',
+        onConfirm: () => {
+          state.history.unshift({
+            date: state.todayDate,
+            score: v.score,
+            total: v.total,
+            verdict: finalVerdict,
+            tier1Hit: v.t1Hit,
+            tier1Total: v.t1Total,
+            otherHit: v.otherHit,
+            otherTotal: v.otherTotal,
+            missedIds: missed.map(m => m.id)
+          });
+          state.carryover = missed.map(m => ({
+            pillarId: m.id,
+            name: m.name,
+            consequence: m.consequence || '',
+            completed: false
+          }));
+          // Roll tomorrow plan into today
+          state.todayDate = getTomorrowISO();
+          state.checkedPillars = {};
+          state.todaySchedule = state.tomorrowSchedule.map(b => ({ ...b, done: false }));
+          state.todayTasks = state.tomorrowTasks.map(t => ({ ...t, done: false }));
+          state.tomorrowLocked = false;
+          saveState();
+          render();
+          showToast(`Day logged as ${finalVerdict}`);
+        }
+      });
+    };
+
+    window.updatePillar = function(idx, field, value) {
+      state.pillars[idx][field] = value;
+      saveState();
+      showToast('Pillar updated');
+    };
+
+    window.simulateYesterdayMiss = function() {
+      const target = state.pillars.find(p => p.id === 7) || state.pillars[0];
+      state.carryover = [{
+        pillarId: target.id,
+        name: target.name,
+        consequence: target.consequence || 'Reset and bounce back today',
+        completed: false
+      }];
+      saveState();
+      switchTab('today');
+      showToast('Simulated yesterday miss banner');
+    };
+
+    window.exportDataJSON = function() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `disciplan-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exported');
+    };
+
+    window.confirmResetApp = function() {
+      openModal({
+        title: 'Reset Disciplan?',
+        bodyHTML: 'This clears all history, check-offs, and custom settings back to defaults.',
+        confirmText: 'Reset Everything',
+        onConfirm: () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = createEmptyState();
+          saveState();
+          switchTab('today');
+          showToast('App reset to defaults');
+        }
+      });
+    };
+
+    // Wire bottom nav
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
